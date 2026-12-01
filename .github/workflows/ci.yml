@@ -17,6 +17,7 @@ jobs:
       - run: node --check src/core.cjs && node --check src/app.js && node --check scripts/build.cjs
       - run: node tests/core.cjs
       - run: node tests/astronomy.cjs
+      - run: node --check src/chronos/index.cjs && node tests/astronomy/chronos.cjs
       - run: node scripts/build.cjs && git diff --exit-code -- index.html
       - run: node tests/browser.cjs
       - run: node tests/studio.cjs

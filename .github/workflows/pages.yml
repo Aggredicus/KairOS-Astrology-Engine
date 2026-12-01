@@ -1,0 +1,78 @@
+name: Publish KairOS environments
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Foundation checks"]
+    types: [completed]
+    branches: ['develop/kairos-foundation']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: kairos-pages
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Select successfully tested revisions
+        id: revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          main=$(gh api "repos/$REPO/branches/main" --jq .commit.sha)
+          tested=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=develop%2Fkairos-foundation&event=push&status=success&per_page=30" --jq '.workflow_runs[0].head_sha // empty')
+          [[ "$main" =~ ^[0-9a-f]{40}$ && "$tested" =~ ^[0-9a-f]{40}$ ]]
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "testing=$tested" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.revisions.outputs.main }}
+          path: stable
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.revisions.outputs.testing }}
+          path: preview
+          persist-credentials: false
+      - name: Package allowlisted static assets without executing branch code
+        env:
+          STABLE_SHA: ${{ steps.revisions.outputs.main }}
+          TEST_SHA: ${{ steps.revisions.outputs.testing }}
+        run: |
+          set -euo pipefail
+          mkdir -p site/testing
+          test -f stable/index.html && test ! -L stable/index.html
+          test -f preview/index.html && test ! -L preview/index.html
+          cp stable/index.html site/index.html
+          cp preview/index.html site/testing/index.html
+          for entry in stable preview; do
+            if [[ "$entry" == stable ]]; then dest=site; else dest=site/testing; fi
+            if [[ -f "$entry/natal.html" && ! -L "$entry/natal.html" ]]; then cp "$entry/natal.html" "$dest/natal.html"; fi
+          done
+          printf '%s\n' "$STABLE_SHA" > site/version.txt
+          printf '%s\n' "$TEST_SHA" > site/testing/version.txt
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

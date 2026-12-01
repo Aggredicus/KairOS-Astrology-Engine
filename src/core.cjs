@@ -34,9 +34,20 @@ const KairOSCore = (function createCore(){
     const polarity=supports.has(e.id)?1:challenges.has(e.id)?-1:0;
     return relevance*polarity*(e.kind==="natal"?1.15:1);
   }
+  const actions={Sun:"clarify the purpose of the undertaking",Moon:"make room for emotional needs and practical care",Mercury:"organize ideas and communicate them precisely",Venus:"consider aesthetics, values and mutual appreciation",Mars:"choose a concrete action and direct effort toward it",Jupiter:"explore the larger context and opportunities for learning",Saturn:"set realistic limits and build a sustainable structure",Uranus:"test an alternative to the established approach",Neptune:"give imagination a form without losing clarity",Pluto:"identify an established pattern that could be revised"};
+  const operators={"0/1":"bring these themes into close association","1/2":"place these themes in dialogue across a polarity","1/3":"allow these themes to reinforce one another","1/4":"bring these themes into a relationship of effort and tension","1/5":"connect these themes through creative organization","2/5":"connect these themes through inventive recombination","1/6":"offer an opportunity to coordinate these themes","1/8":"suggest a smaller point of friction requiring adjustment","3/8":"suggest a tension that benefits from deliberate adjustment"};
+  const pairThemes={"Jupiter|Mercury":"explain a complex idea in accessible language","Mercury|Saturn":"turn an idea into an organized plan","Jupiter|Saturn":"balance expansion with sustainable commitments","Moon|Venus":"make care and beauty reinforce one another","Neptune|Venus":"translate an imaginative impression into art","Mars|Saturn":"balance initiative with discipline","Mercury|Uranus":"test an original idea against practical requirements","Moon|Saturn":"balance emotional needs with responsibilities","Sun|Jupiter":"connect personal purpose with a broader perspective","Mars|Venus":"coordinate creative desire with deliberate action","Mercury|Venus":"express aesthetic choices through clear communication","Jupiter|Moon":"connect reflection and care with a wider perspective"};
+  const contexts={"Writing & learning":"the ideas, research or language of the project","Art & music":"the material, style or expressive direction of the work","Software & invention":"the prototype, design or technical decision","Business & planning":"the resources, commitments and plan","Gardening & design":"the site, living systems and design choices","Ceremony & meditation":"the intention and structure of the practice","Relationships":"the needs and agreements of those involved","Training & construction":"the sequence, workload and physical demands","General exploration":"the situation being considered"};
   function reading(e,intent){
-    const polarity=contribution(e,intent);
-    return {rule:"experimental-v0.1/"+e.id, text:e.a+" and "+e.b+" symbolize "+vocab[e.a]+" and "+vocab[e.b]+". The "+e.name.toLowerCase()+" is "+(polarity>0?"a supporting relationship under the selected experimental rules":polarity<0?"a competing relationship under the selected experimental rules":"not assigned a directional electional weight")+". Consider how these themes relate to "+intent.toLowerCase()+".",classification:polarity>0?"supporting":polarity<0?"competing":"neutral"};
+    const polarity=contribution(e,intent), key=[e.a,e.b].sort().join("|"), same=e.a===e.b;
+    const subjects=e.kind==="natal"?"Transiting "+e.a+" and natal "+e.b:e.a+" and "+e.b;
+    const theme=pairThemes[key]||(same?actions[e.a]:actions[e.a]+" while considering how to "+actions[e.b]);
+    const op=operators[e.id]||"connect these themes through a finer angular division";
+    const context=contexts[intent];
+    const opening=subjects+" "+(same?"emphasize "+vocab[e.a]:"bring "+vocab[e.a]+" into relationship with "+vocab[e.b])+".";
+    const detail="The "+e.name.toLowerCase()+" is interpreted here as a way to "+op+".";
+    const ending=polarity>0?"For "+context+", a possible focus is to "+theme+".":polarity<0?"For "+context+", examine where the competing demands make it harder to "+theme+".":"One reflective question for "+context+": how might you "+theme+"?";
+    return {rule:"experimental-v0.2/"+key+"/"+e.id+"/"+intent, text:opening+" "+detail+" "+ending,classification:polarity>0?"supporting":polarity<0?"competing":"neutral"};
   }
   function root(fn,a,b,fa,fb){
     if(Math.abs(fa)<1e-10)return a;if(Math.abs(fb)<1e-10)return b;

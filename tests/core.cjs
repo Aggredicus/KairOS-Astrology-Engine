@@ -5,3 +5,5 @@ const angles=[10,70,159,301],a=K.spectrum(angles),b=K.spectrum(angles.map(x=>x+3
 const ts=[0,D,2*D];for(const [f,n,t] of [[x=>K.mod(117+3*x/D),3,D],[x=>K.mod(123-3*x/D),3,D],[x=>K.mod(359+2*x/D),1,D/2]])assert.ok(Math.abs(K.crossings(ts,ts.map(f),f).find(e=>e.n===n).t-t)<2000);
 const f=x=>K.mod(117+3*x/D),e=K.crossings(ts,ts.map(f),f).find(e=>e.n===3);assert.ok(Math.abs(K.applyingStart(f,e,2,0).start-D/3)<2000);
 const rec={...e,a:'Mercury',b:'Jupiter',kind:'transit',start:0};assert.equal(K.windows([rec],'Writing & learning',0,2*D)[0].end,e.t);assert.deepEqual(K.reading(rec,'Writing & learning'),K.reading(rec,'Writing & learning'));console.log('Core checks passed');
+
+const readingSet=new Set();for(const [a,b] of [['Mercury','Jupiter'],['Venus','Neptune'],['Mars','Saturn']])for(const [id,name] of [['1/3','Trine'],['1/4','Square']]){const e={a,b,id,name,kind:'transit'},r=K.reading(e,'General exploration');assert.equal(r.text,K.reading(e,'General exploration').text);assert.ok(!readingSet.has(r.text.split('. ').at(-1)));readingSet.add(r.text.split('. ').at(-1));}assert.equal(readingSet.size,6);

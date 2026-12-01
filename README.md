@@ -18,3 +18,6 @@ Search uses fixed 3-hour samples. It refines sign-changing crossings but cannot 
 
 ## Development
 Keep main untouched until quality gates pass. Existing repository license retained. Vendor is MIT licensed; see THIRD_PARTY_NOTICES.md. No other project may be modified. Review docs/CONTINUATION.md for next steps.
+
+## Preview 0.2
+Birthplace latitude/longitude and historical UTC offset, whole-sign houses, Ascendant and Midheaven, plus a port of the Mahāyuga full natal studio in `natal.html` (pinned upstream commit c12f50aa18ddb51d3b1d1ee30020a67ab5fd497f). Export from the studio and import in KairOS. The original visual controls and ephemeris dataset are retained; session-only profiles and a restricted CSP replace persistent storage. No real client data in public testing. The natal studio includes sidereal features, nodes and PNG/PDF; KairOS event search is still tropical and ten-body only. Mixed-engine accuracy remains unverified. New deterministic pair/aspect/context-specific interpretation language replaces the repeated generic closing sentence. Traditional rule packs remain unfinished.

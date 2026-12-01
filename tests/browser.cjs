@@ -6,7 +6,7 @@ const harness=`(async()=>{
  try{
  assert(q('nowStatus').textContent.startsWith('Computed'),'Initial astronomy failed: '+q('nowStatus').textContent);
  q('epoch').value='2024-04-08T00:00';q('calculate').click();assert(q('nowStatus').textContent.startsWith('Computed'),'Fixed epoch calculation');
- q('birth').value='1990-01-01T12:00';q('birthCalc').click();assert(q('birthStatus').textContent.includes('calculated'),'Natal calculation');
+ q('birth').value='1990-01-01T12:00';q('birthLat').value='42.96';q('birthLon').value='-85.67';q('birthOffset').value='-5';q('birthCalc').click();assert(q('birthStatus').textContent.includes('calculated'),'Natal calculation');assert(q('natalDetails').textContent.includes('Ascendant')&&q('natalDetails').textContent.includes('1990-01-01T17:00:00'),'Birthplace/UTC offset failed');
  document.querySelector('[data-tab=explore]').click();q('matrixMode').value='cross';q('matrixMode').dispatchEvent(new Event('change'));assert(q('matrix').querySelectorAll('tr').length>100,'Cross matrix missing');
  document.querySelector('[data-tab=find]').click();q('horizon').value='7';q('search').click();
  for(let i=0;i<3000&&q('search').disabled;i++)await new Promise(r=>setTimeout(r,20));

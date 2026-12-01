@@ -36,11 +36,25 @@
   }
   function localAngles(t,loc){
     if(!loc)return {};
-    const d=new Date(t),theta=K.rad(K.mod(A.SiderealTime(d)*15+loc.lon)),eps=K.rad(A.e_tilt(A.MakeTime(d)).tobl),phi=K.rad(loc.lat);
-    let lam=Math.atan2(-Math.cos(phi)*Math.cos(theta),Math.cos(phi)*Math.sin(theta)*Math.cos(eps)+Math.sin(phi)*Math.sin(eps));
-    if(-Math.sin(theta)*Math.cos(lam)+Math.cos(theta)*Math.sin(lam)*Math.cos(eps)<0)lam+=Math.PI;
-    return {asc:K.mod(lam*180/Math.PI),mc:K.mod(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))*180/Math.PI)};
+    const d=new Date(t);
+    return K.localAngles(A.SiderealTime(d)*15+loc.lon,A.e_tilt(A.MakeTime(d)).tobl,loc.lat);
   }
+  function electionLocation(){
+    const latText=$("electionLat").value,lonText=$("electionLon").value;
+    const zone=$("electionZone").value.trim()||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+    const formatter=new Intl.DateTimeFormat(undefined,{timeZone:zone,dateStyle:"medium",timeStyle:"short"});
+    if(!latText&&!lonText)return {loc:null,zone,formatter};
+    const lat=Number(latText),lon=Number(lonText);
+    if(!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89.9||Math.abs(lon)>180)throw Error("Enter both valid election coordinates, or leave both blank.");
+    return {loc:{lat,lon},zone,formatter};
+  }
+  $("copyElectionBirth").onclick=()=>{
+    if(!natal?.loc){$("searchStatus").textContent="Calculate a natal profile with birthplace coordinates first.";return;}
+    $("electionLat").value=natal.loc.lat;$("electionLon").value=natal.loc.lon;
+    $("searchStatus").textContent="Birthplace coordinates copied. Check the election time zone independently.";
+  };
+  $("electionZone").value=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+
   function renderNatal(){
     showChart($("natalChart"),natal.angles);
     const p=$("natalDetails");p.replaceChildren();add(p,"p","Birth instant: "+new Date(natal.t).toISOString());add(p,"p",natal.source);
@@ -60,6 +74,9 @@
     try{
       const start=parse("epoch"),days=Number($("horizon").value),end=start+days*D,scale=Number($("scale").value),minutes=Number($("minWindow").value),intent=$("intent").value,mode=$("mode").value,nat=$("personal").checked?natal:null;
       if(![7,30,90].includes(days)||!Number.isFinite(scale)||scale<.25||scale>2||!Number.isFinite(minutes)||minutes<5||minutes>1440||end>=Date.UTC(2100,0,1))throw Error("Invalid search settings or date range.");
+      const election=electionLocation(), localRank=$("localRank").checked;
+      if(localRank&&!election.loc)throw Error("Enter election coordinates to enable local tie-breaking.");
+      const localDisplay=t=>election.formatter.format(new Date(t))+" ("+election.zone+")";
       const check=()=>{if(token!==job)throw Error("Search cancelled");};
       const ts=[],charts=[];for(let t=start;t<=end;t+=D/8){check();ts.push(t);charts.push(chart(t));if(ts.length%16===0){stat.textContent="Sampling sky "+Math.round(100*(t-start)/(end-start))+"%";await sleep();}}
       const pairs=[];for(let i=0;i<10;i++)for(let j=i+1;j<10;j++)pairs.push([i,j,"transit"]);if(nat)for(let i=0;i<10;i++)for(let j=0;j<10;j++)pairs.push([i,j,"natal"]);
@@ -67,10 +84,13 @@
         for(const e of K.crossings(ts,vals,exact)){const rec={...e,a:K.bodies[i],b:K.bodies[j],kind};if(K.contribution(rec,intent)===0)continue;const w=K.applyingStart(exact,e,K.orbFor(e)*scale,start);if(w.start<e.t)events.push({...rec,...w});}
         if(p%2===0){stat.textContent="Finding exact aspects "+Math.round(100*(p+1)/pairs.length)+"%";await sleep();}
       }
-      check();const ws=K.windows(events,intent,start,end,minutes);ws.sort(mode==="best"?(a,b)=>b.score-a.score||a.start-b.start:(a,b)=>a.start-b.start||b.score-a.score);stat.textContent=events.length+" eligible sampled exact events · "+ws.length+" candidate segments. "+(nat?"Natal personalization on.":"General sky only.");
+      check();const ws=K.windows(events,intent,start,end,minutes);
+      if(election.loc)for(let i=0;i<ws.length;i++){check();const w=ws[i];try{const angles=localAngles(w.mid,election.loc);w.local={...angles,nearest:K.angularContext(chart(w.mid),angles,intent).slice(0,3)};}catch(e){w.local={unavailable:true,reason:e.message};}if(i%16===0)await sleep();}
+      const angularError=w=>w.local?.nearest?.[0]?.error??Infinity;
+      ws.sort(mode==="best"?(a,b)=>b.score-a.score||(localRank?(angularError(a)-angularError(b)||0):0)||a.start-b.start:(a,b)=>a.start-b.start||b.score-a.score);stat.textContent=events.length+" eligible sampled exact events · "+ws.length+" candidate segments. "+(nat?"Natal personalization on.":"General sky only.");
       if(!ws.length)add(out,"p","No matching windows under these rules. Try a longer search or different intention.");
-      for(const [i,w] of ws.slice(0,12).entries()){const card=add(out,"article",null,"event");add(card,"p","#"+(i+1)+" · "+(mode==="best"?"Ranked by rule score":"Earliest first"),"eyebrow");add(card,"h3",display(w.start));add(card,"p","Until "+display(w.end)+" (end excluded)");add(card,"p","Rule weight "+w.score.toFixed(2),"score");const pos=w.active.filter(e=>e.weight>0),neg=w.active.filter(e=>e.weight<0);add(card,"p",pos.map(e=>e.a+" "+e.name.toLowerCase()+" "+(e.kind==="natal"?"natal ":"")+e.b).join("; "));if(neg.length)add(card,"p","Competing: "+neg.map(e=>e.a+" "+e.name.toLowerCase()+" "+e.b).join("; "),"warn");const d=add(card,"details");add(d,"summary","Exact events and symbolic reasoning");for(const e of w.active){add(d,"h3",e.a+" "+e.name+" "+e.b);add(d,"p","Exact: "+new Date(e.t).toISOString()+" · "+e.reason);add(d,"p",K.reading(e,intent).text);add(d,"small","Rule "+K.reading(e,intent).rule+" · weight "+e.weight.toFixed(2));}const b=add(card,"button","Export calendar event");b.onclick=()=>download("kairos-window.ics",ics(w),"text/calendar");}
-      if(ws.length){const b=add(out,"button","Export search evidence JSON");b.onclick=()=>download("kairos-search.json",JSON.stringify({version:"0.1",intent,start,end,scale,minutes,personalized:!!nat,events,windows:ws.slice(0,100),limitations:"sampled crossings; tropical geocentric; experimental rules"},null,2),"application/json");}
+      for(const [i,w] of ws.slice(0,12).entries()){const card=add(out,"article",null,"event");add(card,"p","#"+(i+1)+" · "+(mode==="best"?"Ranked by rule score":"Earliest first"),"eyebrow");add(card,"h3",localDisplay(w.start));add(card,"p","Until "+localDisplay(w.end)+" (end excluded)");if(w.local?.nearest){add(card,"p","At midpoint: Ascendant "+w.local.asc.toFixed(2)+"° · MC "+w.local.mc.toFixed(2)+"°","muted");const nearest=w.local.nearest[0];add(card,"p","Closest intention planet to an angle: "+nearest.body+" · "+nearest.axis+" · "+nearest.error.toFixed(2)+"°","muted");}else if(w.local?.unavailable)add(card,"p","Local angles unavailable at midpoint: "+w.local.reason,"warn");add(card,"p","Rule weight "+w.score.toFixed(2),"score");const pos=w.active.filter(e=>e.weight>0),neg=w.active.filter(e=>e.weight<0);add(card,"p",pos.map(e=>e.a+" "+e.name.toLowerCase()+" "+(e.kind==="natal"?"natal ":"")+e.b).join("; "));if(neg.length)add(card,"p","Competing: "+neg.map(e=>e.a+" "+e.name.toLowerCase()+" "+e.b).join("; "),"warn");const d=add(card,"details");add(d,"summary","Exact events and symbolic reasoning");for(const e of w.active){add(d,"h3",e.a+" "+e.name+" "+e.b);add(d,"p","Exact: "+new Date(e.t).toISOString()+" · "+e.reason);add(d,"p",K.reading(e,intent).text);add(d,"small","Rule "+K.reading(e,intent).rule+" · weight "+e.weight.toFixed(2));}const b=add(card,"button","Export calendar event");b.onclick=()=>download("kairos-window.ics",ics(w),"text/calendar");}
+      if(ws.length){const b=add(out,"button","Export search evidence JSON");b.onclick=()=>download("kairos-search.json",JSON.stringify({version:"0.3",intent,start,end,scale,minutes,personalized:!!nat,electionLocation:election.loc,timeZone:election.zone,localTieBreak:localRank&&mode==="best",events,windows:ws.slice(0,100),limitations:"sampled crossings; tropical geocentric; local angles evaluated at window midpoint, not independently verified; experimental rules"},null,2),"application/json");}
     }catch(e){stat.textContent=e.message;out.replaceChildren();}finally{active=false;$("search").disabled=false;$("cancel").disabled=true;}
   }
   $("search").onclick=search;$("cancel").onclick=()=>{job++;$("searchStatus").textContent="Cancelling…";};

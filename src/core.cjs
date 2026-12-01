@@ -103,6 +103,23 @@ const KairOSCore = (function createCore(){
     }
     return {start:lower,clipped:true,reason:"search start"};
   }
+  // Geometric ecliptic/horizon intersection. Inputs are degrees.
+  function localAngles(thetaDeg,obliquityDeg,latitude){
+    if(![thetaDeg,obliquityDeg,latitude].every(Number.isFinite)||Math.abs(latitude)>89.9||obliquityDeg<=0||obliquityDeg>=90)throw Error("Invalid local angle inputs");
+    const theta=rad(thetaDeg),eps=rad(obliquityDeg),phi=rad(latitude);
+    const y=-Math.cos(phi)*Math.cos(theta),x=Math.cos(phi)*Math.sin(theta)*Math.cos(eps)+Math.sin(phi)*Math.sin(eps);
+    if(Math.hypot(x,y)<1e-10)throw Error("Ascendant undefined at this location and instant");
+    let lam=Math.atan2(y,x);
+    const east=-Math.sin(theta)*Math.cos(lam)+Math.cos(theta)*Math.sin(lam)*Math.cos(eps);
+    if(Math.abs(east)<1e-10)throw Error("Ascendant direction undefined at this instant");
+    if(east<0)lam+=Math.PI;
+    return {asc:mod(lam*180/Math.PI),mc:mod(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))*180/Math.PI)};
+  }
+  function angularContext(angles,local,intent){
+    if(!intentions[intent]||angles.length!==bodies.length||!angles.every(Number.isFinite)||![local.asc,local.mc].every(Number.isFinite))throw Error("Invalid angular context");
+    const axes=[["Ascendant",local.asc],["Midheaven",local.mc],["Descendant",mod(local.asc+180)],["IC",mod(local.mc+180)]];
+    return bodies.flatMap((body,i)=>intentions[intent].includes(body)?axes.map(([axis,longitude])=>({body,axis,error:Math.abs(wrap(angles[i]-longitude))})):[]).sort((a,b)=>a.error-b.error||a.body.localeCompare(b.body)||a.axis.localeCompare(b.axis));
+  }
   function windows(events,intent,start,end,minMinutes=30){
     const weighted=events.map(e=>({...e,weight:contribution(e,intent)})).filter(e=>e.weight!==0&&e.start<e.t);
     const bounds=[...new Set([start,end,...weighted.flatMap(e=>[Math.max(start,e.start),Math.min(end,e.t)]).filter(t=>t>=start&&t<=end)])].sort((a,b)=>a-b);
@@ -115,6 +132,6 @@ const KairOSCore = (function createCore(){
     }
     return out;
   }
-  return {DAY,bodies,glyphs,mod,wrap,rad,aspects,orbFor,alignment,spectrum,nearest,intentions,contribution,reading,root,crossings,applyingStart,windows};
+  return {DAY,bodies,glyphs,mod,wrap,rad,aspects,orbFor,alignment,spectrum,nearest,intentions,contribution,reading,root,crossings,applyingStart,localAngles,angularContext,windows};
 })();
 if(typeof module !== 'undefined') module.exports=KairOSCore;

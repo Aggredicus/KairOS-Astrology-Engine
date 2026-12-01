@@ -8,10 +8,10 @@ const harness=`(async()=>{
  q('epoch').value='2024-04-08T00:00';q('calculate').click();assert(q('nowStatus').textContent.startsWith('Computed'),'Fixed epoch calculation');
  q('birth').value='1990-01-01T12:00';q('birthLat').value='42.96';q('birthLon').value='-85.67';q('birthOffset').value='-5';q('birthCalc').click();assert(q('birthStatus').textContent.includes('calculated'),'Natal calculation');assert(q('natalDetails').textContent.includes('Ascendant')&&q('natalDetails').textContent.includes('1990-01-01T17:00:00'),'Birthplace/UTC offset failed');
  document.querySelector('[data-tab=explore]').click();q('matrixMode').value='cross';q('matrixMode').dispatchEvent(new Event('change'));assert(q('matrix').querySelectorAll('tr').length>100,'Cross matrix missing');
- document.querySelector('[data-tab=find]').click();q('horizon').value='7';q('search').click();
+ document.querySelector('[data-tab=find]').click();q('horizon').value='7';q('copyElectionBirth').click();assert(q('electionLat').value==='42.96'&&q('electionLon').value==='-85.67','Copy birthplace failed');q('electionZone').value='America/Detroit';q('mode').value='best';q('localRank').checked=true;q('search').click();
  for(let i=0;i<3000&&q('search').disabled;i++)await new Promise(r=>setTimeout(r,20));
  assert(!q('search').disabled,'Search timeout');assert(q('searchStatus').textContent.includes('candidate segments'),q('searchStatus').textContent);assert(q('results').querySelector('article'),'No candidate results for reference inputs');
- const count=q('results').querySelectorAll('article').length;assert(count<=12&&count>0,'Unexpected count');
+ assert(q('results').textContent.includes('America/Detroit')&&q('results').textContent.includes('At midpoint: Ascendant'),'Local election results missing');const count=q('results').querySelectorAll('article').length;assert(count<=12&&count>0,'Unexpected count');
  q('clearBirth').click();assert(q('birth').value===''&&!q('results').children.length,'Clear birth privacy');
  result.textContent='KAIROS_SMOKE_PASS';
  }catch(e){result.textContent='KAIROS_SMOKE_FAIL '+e.message;}

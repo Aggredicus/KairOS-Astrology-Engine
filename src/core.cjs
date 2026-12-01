@@ -46,8 +46,21 @@ const KairOSCore = (function createCore(){
     const context=contexts[intent];
     const opening=subjects+" "+(same?"emphasize "+vocab[e.a]:"bring "+vocab[e.a]+" into relationship with "+vocab[e.b])+".";
     const detail="The "+e.name.toLowerCase()+" is interpreted here as a way to "+op+".";
-    const ending=polarity>0?"For "+context+", a possible focus is to "+theme+".":polarity<0?"For "+context+", examine where the competing demands make it harder to "+theme+".":"One reflective question for "+context+": how might you "+theme+"?";
-    return {rule:"experimental-v0.2/"+key+"/"+e.id+"/"+intent, text:opening+" "+detail+" "+ending,classification:polarity>0?"supporting":polarity<0?"competing":"neutral"};
+    const specific={
+      "0/1":"Give "+context+" a single focus: "+theme+".",
+      "1/2":"Before committing to "+context+", make space for both sides of the polarity and decide how to "+theme+".",
+      "1/3":"Use the cooperative symbolism of this trine to "+theme+" when developing "+context+".",
+      "1/4":"Identify a concrete obstacle within "+context+"; working with that tension may help you "+theme+".",
+      "1/5":"Try an original arrangement of "+context+" that makes it possible to "+theme+".",
+      "2/5":"Experiment with recombining two existing approaches to "+context+" in order to "+theme+".",
+      "1/6":"Look for a small, practical opportunity to "+theme+" in "+context+".",
+      "1/8":"Refine one detail of "+context+" rather than forcing a major change; consider how to "+theme+".",
+      "3/8":"Revisit a point of recurring friction in "+context+" and explore how to "+theme+"."
+    };
+    const ending=specific[e.id]||"Through the "+e.name.toLowerCase()+" symbolism, ask what new perspective on "+context+" might emerge if you "+theme+".";
+    const detail2=polarity>0?"This contributes positively under the selected experimental electional rules.":polarity<0?"This counts as a competing condition under the selected experimental electional rules.":"The experimental scoring rules assign this relationship no directional weight.";
+
+    return {rule:"experimental-v0.2/"+key+"/"+e.id+"/"+intent, text:opening+" "+detail+" "+detail2+" "+ending,classification:polarity>0?"supporting":polarity<0?"competing":"neutral"};
   }
   function root(fn,a,b,fa,fb){
     if(Math.abs(fa)<1e-10)return a;if(Math.abs(fb)<1e-10)return b;

@@ -1,0 +1,2 @@
+# Security
+Foundation preview, not security audited. No runtime network, account, persistent birth storage, imported executable rules or telemetry. Use textContent and fixed SVG attributes. Numeric bounds, search cancellation and date restrictions apply. Build script hashes inline scripts; CSS remains inline. Verify CSP on supported browsers including file URLs. Do not publish production until independent review, browser tests, dependency provenance and license review. Report vulnerabilities privately to repository maintainers; do not include natal information.

@@ -1,0 +1,7 @@
+const assert=require('node:assert/strict'); const K=require('../src/core.cjs'); const D=K.DAY;
+assert.equal(K.aspects.length,46); assert.equal(K.nearest(180,0).length,1); assert.equal(K.nearest(120,0)[0].n,3); assert.equal(K.nearest(359,0)[0].n,1);
+for(const [arr,n] of [[[0,120,240],3],[[0,90,180,270],4]])for(const h of K.spectrum(arr))assert.ok(Math.abs(h.mag-(h.n%n===0?1:0))<1e-12);
+const angles=[10,70,159,301],a=K.spectrum(angles),b=K.spectrum(angles.map(x=>x+31));for(let i=0;i<12;i++){let s=0;for(let j=0;j<angles.length;j++)for(let k=j+1;k<angles.length;k++)s+=K.alignment(angles[j],angles[k],i+1).re;assert.ok(Math.abs(a[i].mag**2-1/angles.length-2*s/angles.length**2)<1e-12);assert.ok(Math.abs(a[i].mag-b[i].mag)<1e-12);}
+const ts=[0,D,2*D];for(const [f,n,t] of [[x=>K.mod(117+3*x/D),3,D],[x=>K.mod(123-3*x/D),3,D],[x=>K.mod(359+2*x/D),1,D/2]])assert.ok(Math.abs(K.crossings(ts,ts.map(f),f).find(e=>e.n===n).t-t)<2000);
+const f=x=>K.mod(117+3*x/D),e=K.crossings(ts,ts.map(f),f).find(e=>e.n===3);assert.ok(Math.abs(K.applyingStart(f,e,2,0).start-D/3)<2000);
+const rec={...e,a:'Mercury',b:'Jupiter',kind:'transit',start:0};assert.equal(K.windows([rec],'Writing & learning',0,2*D)[0].end,e.t);assert.deepEqual(K.reading(rec,'Writing & learning'),K.reading(rec,'Writing & learning'));console.log('Core checks passed');

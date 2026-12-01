@@ -1,0 +1,23 @@
+name: Foundation checks
+on:
+  pull_request:
+  push:
+    branches: ['develop/**']
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --check src/core.cjs && node --check src/app.js && node --check scripts/build.cjs
+      - run: node tests/core.cjs
+      - run: node tests/astronomy.cjs
+      - run: node --check src/chronos/index.cjs && node tests/astronomy/chronos.cjs
+      - run: node scripts/build.cjs && git diff --exit-code -- index.html
+      - run: node tests/browser.cjs
+      - run: node tests/studio.cjs

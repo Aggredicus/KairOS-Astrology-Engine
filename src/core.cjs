@@ -105,15 +105,8 @@ const KairOSCore = (function createCore(){
   }
   // Geometric ecliptic/horizon intersection. Inputs are degrees.
   function localAngles(thetaDeg,obliquityDeg,latitude){
-    if(![thetaDeg,obliquityDeg,latitude].every(Number.isFinite)||Math.abs(latitude)>89.9||obliquityDeg<=0||obliquityDeg>=90)throw Error("Invalid local angle inputs");
-    const theta=rad(thetaDeg),eps=rad(obliquityDeg),phi=rad(latitude);
-    const y=-Math.cos(phi)*Math.cos(theta),x=Math.cos(phi)*Math.sin(theta)*Math.cos(eps)+Math.sin(phi)*Math.sin(eps);
-    if(Math.hypot(x,y)<1e-10)throw Error("Ascendant undefined at this location and instant");
-    let lam=Math.atan2(y,x);
-    const east=-Math.sin(theta)*Math.cos(lam)+Math.cos(theta)*Math.sin(lam)*Math.cos(eps);
-    if(Math.abs(east)<1e-10)throw Error("Ascendant direction undefined at this instant");
-    if(east<0)lam+=Math.PI;
-    return {asc:mod(lam*180/Math.PI),mc:mod(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))*180/Math.PI)};
+    const C=typeof module!=="undefined"&&module.exports?require("./chronos/index.cjs"):Chronos;
+    return C.localGeometry(thetaDeg,obliquityDeg,latitude);
   }
   function angularContext(angles,local,intent){
     if(!intentions[intent]||angles.length!==bodies.length||!angles.every(Number.isFinite)||![local.asc,local.mc].every(Number.isFinite))throw Error("Invalid angular context");

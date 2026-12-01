@@ -36,8 +36,7 @@
   }
   function localAngles(t,loc){
     if(!loc)return {};
-    const d=new Date(t);
-    return K.localAngles(A.SiderealTime(d)*15+loc.lon,A.e_tilt(A.MakeTime(d)).tobl,loc.lat);
+    return E.observer(t,loc);
   }
   function electionLocation(){
     const latText=$("electionLat").value,lonText=$("electionLon").value;
@@ -58,7 +57,7 @@
   function renderNatal(){
     showChart($("natalChart"),natal.angles);
     const p=$("natalDetails");p.replaceChildren();add(p,"p","Birth instant: "+new Date(natal.t).toISOString());add(p,"p",natal.source);if(natal.timeBasis)add(p,"p","Time basis: "+natal.timeBasis);
-    if(natal.loc){add(p,"p","Birthplace: "+(natal.place||"")+" "+natal.loc.lat.toFixed(4)+"°, "+natal.loc.lon.toFixed(4)+"°");add(p,"h3","Tropical angles and whole-sign houses");add(p,"p","Ascendant "+natal.asc.toFixed(4)+"° · Midheaven "+natal.mc.toFixed(4)+"°");table(p,["Planet","House"],K.bodies.map((b,i)=>[b,String(1+K.mod(Math.floor(natal.angles[i]/30)-Math.floor(natal.asc/30),12))]));add(p,"small","Local-angle calculations await independent verification. The electional search currently uses the ten geocentric planets only.");}
+    if(natal.loc){add(p,"p","Birthplace: "+(natal.place||"")+" "+natal.loc.lat.toFixed(4)+"°, "+natal.loc.lon.toFixed(4)+"°");add(p,"h3","Tropical angles and whole-sign houses");add(p,"p","Ascendant "+natal.asc.toFixed(4)+"° · Midheaven "+natal.mc.toFixed(4)+"°");table(p,["Planet","House"],K.bodies.map((b,i)=>[b,String(Chronos.wholeSignHouse(natal.angles[i],natal.asc))]));if(natal.cusps){const h=add(p,"details");add(h,"summary","Whole-sign house cusps and local geometry");table(h,["House","Cusp"],natal.cusps.map((x,i)=>[String(i+1),x.toFixed(4)+"°"]));add(h,"p","Descendant "+natal.descendant.toFixed(4)+"° · IC "+natal.ic.toFixed(4)+"°");add(h,"small",natal.polarConvention);}add(p,"small","Local angles are geometric and tropical; preliminary reference screening only. Other house systems and polar conventions are not validated. Electional scoring still uses the ten geocentric planets.");}
     else add(p,"p","No birthplace coordinates: local angles and houses unavailable.","muted");
     matrix();showCurrent();
   }

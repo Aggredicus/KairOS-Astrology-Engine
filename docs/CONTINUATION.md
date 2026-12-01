@@ -9,3 +9,6 @@ Phase 0 governance documented in RELEASE_CONTRACT.md, architecture/ADR-001.md an
 
 ## 0.4 integration
 CHRONOS reference gate passed (run 46732839933). Main application adapter and birth time conversion migrated; verify integration CI. Next: matched-frame JPL and local-angle fixtures, nodes and sidereal validation, then HARMONIA weighted moments/cross spectra and event-search isolation. Do not treat current screening as complete astronomical validation.
+
+## 0.5 observer checkpoint
+User approved 0.4 for main; PR #1 merged at 590e0a4759880f92cee0a13fddbbdf765f5d7e4f after both checks passed. Observer API moved into CHRONOS and tropical whole-sign cusps exposed. Nine Swiss reference cases added; check new CI logs and document maximum observed errors. Next implement and verify mean/true nodes, then sidereal conventions, topocentric positions and independent time-scale validation. No automatic main promotion of 0.5.

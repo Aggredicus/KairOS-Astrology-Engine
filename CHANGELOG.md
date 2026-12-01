@@ -10,3 +10,6 @@
 
 ## 0.4 preview (unreleased until gates pass)
 - CHRONOS adapter, expandable astronomical snapshot, explicit birthplace time-zone/offset selection, DST fold/gap handling. Independent 40-record screening passed in run 46732839933; integration checks pending.
+
+## 0.5 preview development
+- CHRONOS observer geometry, whole-sign cusp table, explicit polar convention and independent nine-case observer gate. Pending CI confirmation at commit creation.

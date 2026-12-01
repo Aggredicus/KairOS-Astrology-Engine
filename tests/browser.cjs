@@ -1,0 +1,27 @@
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),assert=require('node:assert/strict');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kairos-browser-'));
+const harness=`(async()=>{
+ const result=document.createElement('p');result.id='qa-result';document.body.append(result);
+ const q=id=>document.getElementById(id),assert=(v,m)=>{if(!v)throw Error(m);};
+ try{
+ assert(q('nowStatus').textContent.startsWith('Computed'),'Initial astronomy failed: '+q('nowStatus').textContent);
+ q('epoch').value='2024-04-08T00:00';q('calculate').click();assert(q('nowStatus').textContent.startsWith('Computed'),'Fixed epoch calculation');
+ q('birth').value='1990-01-01T12:00';q('birthCalc').click();assert(q('birthStatus').textContent.includes('calculated'),'Natal calculation');
+ document.querySelector('[data-tab=explore]').click();q('matrixMode').value='cross';q('matrixMode').dispatchEvent(new Event('change'));assert(q('matrix').querySelectorAll('tr').length>100,'Cross matrix missing');
+ document.querySelector('[data-tab=find]').click();q('horizon').value='7';q('search').click();
+ for(let i=0;i<3000&&q('search').disabled;i++)await new Promise(r=>setTimeout(r,20));
+ assert(!q('search').disabled,'Search timeout');assert(q('searchStatus').textContent.includes('candidate segments'),q('searchStatus').textContent);assert(q('results').querySelector('article'),'No candidate results for reference inputs');
+ const count=q('results').querySelectorAll('article').length;assert(count<=12&&count>0,'Unexpected count');
+ q('clearBirth').click();assert(q('birth').value===''&&!q('results').children.length,'Clear birth privacy');
+ result.textContent='KAIROS_SMOKE_PASS';
+ }catch(e){result.textContent='KAIROS_SMOKE_FAIL '+e.message;}
+})();`;
+try{
+ let html=fs.readFileSync('index.html','utf8');
+ const hash="'sha256-"+crypto.createHash('sha256').update(harness).digest('base64')+"'";
+ html=html.replace(/script-src ([^;]+);/,(_,s)=>'script-src '+s+' '+hash+';').replace('</body>','<script>'+harness+'</script></body>');
+ const file=path.join(dir,'test.html');fs.writeFileSync(file,html);
+ // CI-only browser process; no sandbox is needed to handle only our local trusted fixture.
+ const dom=cp.execFileSync(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--disable-background-networking','--disable-gpu','--no-first-run','--window-size=390,844','--virtual-time-budget=90000','--dump-dom','file://'+file],{encoding:'utf8',timeout:150000,maxBuffer:8*1024*1024,stdio:['ignore','pipe','pipe']});
+ const match=dom.match(/<p id="qa-result">([^<]*)<\/p>/);console.log(match?.[1]||'Missing browser result');assert.equal(match?.[1],'KAIROS_SMOKE_PASS');
+}finally{fs.rmSync(dir,{recursive:true,force:true});}

@@ -19,3 +19,4 @@ jobs:
       - run: node tests/astronomy.cjs
       - run: node scripts/build.cjs && git diff --exit-code -- index.html
       - run: node tests/browser.cjs
+      - run: node tests/studio.cjs

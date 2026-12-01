@@ -6,3 +6,6 @@ Optional election coordinates and IANA display time zone; midpoint tropical angl
 
 ## v1.0 checkpoint
 Phase 0 governance documented in RELEASE_CONTRACT.md, architecture/ADR-001.md and THREAT_MODEL.md. Phase 1 independent CHRONOS interface and comparison fixtures added. Check CI logs before using new module; resolve discrepancies without weakening tests. Then migrate UI/build and add birth IANA fold/gap UX, matched-frame JPL comparison, local angles and house verification, nodes, validated sidereal conventions. Continue Phases 2–9 per release contract. No production merge.
+
+## 0.4 integration
+CHRONOS reference gate passed (run 46732839933). Main application adapter and birth time conversion migrated; verify integration CI. Next: matched-frame JPL and local-angle fixtures, nodes and sidereal validation, then HARMONIA weighted moments/cross spectra and event-search isolation. Do not treat current screening as complete astronomical validation.

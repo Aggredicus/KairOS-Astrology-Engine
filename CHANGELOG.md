@@ -7,3 +7,6 @@
 - Birth coordinates, local angles, full natal studio port and deterministic pair/aspect readings.
 ## 0.1 preview
 - Offline harmonic and electional foundation.
+
+## 0.4 preview (unreleased until gates pass)
+- CHRONOS adapter, expandable astronomical snapshot, explicit birthplace time-zone/offset selection, DST fold/gap handling. Independent 40-record screening passed in run 46732839933; integration checks pending.

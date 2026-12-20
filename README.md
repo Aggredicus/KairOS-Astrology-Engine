@@ -3,6 +3,9 @@
 
 Foundation preview 0.1 — NOT production-ready. Experimental astrology, not a scientifically validated prediction system.
 
+## Live demo
+[Launch KairOS Astrology Engine](https://aggredicus.github.io/KairOS-Astrology-Engine/) — experimental preview hosted on GitHub Pages (when enabled).
+
 ## Run locally
 Open the committed `index.html` after the build. No CDN, backend, registration or network requests. Rebuild with Node 22: `node scripts/build.cjs`. Run `node tests/core.cjs`.
 
